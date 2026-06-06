@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WANKEL GENESIS · Del Motor Rotativo al Legendario Mazda 787B</title>
+  <meta name="description"
+    content="Experiencia inmersiva: del motor rotativo Wankel a la leyenda del Mazda 787B en Le Mans 1991. Scrollytelling psicodélico con geometría sagrada.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <style>
+    /* ═══════════════════════════════════════════════════════════
+   PERF: CSS containment & GPU hints on animated elements.
+   All scroll-driven transitions use ONLY transform + opacity.
+   will-change applied to elements that animate frequently.
+   ═══════════════════════════════════════════════════════════ */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html {
+      overflow-x: hidden
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: #050508;
+      cursor: crosshair;
+      -webkit-user-select: none;
+      user-select: none;
+      font-family: 'Share Tech Mono', monospace;
+      color: #ccc;
+    }
+
+    body::-webkit-scrollbar {
+      width: 4px
+    }
+
+    body::-webkit-scrollbar-track {
+      background: #050508
+    }
+
+    body::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00E676, #0ff, #FF5722);
+      border-radius: 4px
+    }
+
+    /* PERF: Single canvas, no second hyperCanvas — merged into main loop */
+    canvas#c {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      will-change: transform
+    }
+
+    /* ── Scanline overlay ── */
+    #scanlines {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.03) 2px, rgba(0, 0, 0, 0.03) 4px);
+      pointer-events: none;
+      z-index: 90;
+      mix-blend-mode: multiply;
+      contain: strict;
+    }
+
+    /* ── Vignette ── */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.65) 100%);
+      pointer-events: none;
+      z-index: 80;
+      contain: strict;
+    }
+
+    /* ── Chromatic Aberration — driven by CSS custom property ── */
+    /* PERF: opacity driven by CSS variable set from JS, no direct style mutation */
+    #chromatic {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      pointer-events: none;
+      opacity: var(--chroma-o, 0);
+      mix-blend-mode: screen;
+      background: linear-gradient(90deg, rgba(255, 0, 0, 0.03) 0%, transparent 15%, transparent 85%, rgba(0, 0, 255, 0.03) 100%);
+      will-change: opacity;
+      transition: opacity 0.3s ease;
+      contain: layout style;
+    }
+
+    /* ── Wankel Container ──
+   PERF: will-change declared. Transitions only on transform+opacity+filter. */
+    #wankel-container {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      opacity: var(--wankel-o, 1);
+      will-change: transform, opacity, filter;
+      transition: filter 0.5s ease, opacity 0.4s ease;
+      contain: layout style;
+    }
+
+    #wankel-container.fading {
+      filter: saturate(2) brightness(1.5);
+    }
+
+    #wankel-container.glitch-out {
+      animation: glitch-anim 0.12s steps(4) infinite;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    @keyframes glitch-anim {
+      0% {
+        clip-path: inset(15% 0 80% 0);
+        transform: translate(-3px, 1px);
+        filter: hue-rotate(90deg) saturate(3)
+      }
+
+      25% {
+        clip-path: inset(60% 0 5% 0);
+        transform: translate(3px, -2px);
+        filter: hue-rotate(-90deg) invert(0.3)
+      }
+
+      50% {
+        clip-path: inset(40% 0 40% 0);
+        transform: translate(-1px, 3px);
+        filter: hue-rotate(180deg) brightness(3)
+      }
+
+      75% {
+        clip-path: inset(5% 0 70% 0);
+        transform: translate(2px, -1px);
+        filter: blur(2px) saturate(5)
+      }
+
+      100% {
+        clip-path: inset(25% 0 55% 0);
+        transform: translate(-2px, 2px);
+        filter: hue-rotate(270deg)
+      }
+    }
+
+    /* ── HUD elements — opacity via CSS variable to batch DOM writes ── */
+    /* PERF: Using CSS custom properties instead of direct style.opacity mutations */
+    #title {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(10px, 1.4vw, 15px);
+      font-weight: 700;
+      letter-spacing: clamp(4px, 1vw, 10px);
+      color: #0ff;
+      text-shadow: 0 0 18px rgba(0, 255, 255, 0.6), 0 0 60px rgba(0, 255, 255, 0.15);
+      text-transform: uppercase;
+      pointer-events: none;
+      opacity: var(--hud-title-o, 0.85);
+      white-space: nowrap;
+      will-change: opacity;
+      transition: opacity 0.6s ease;
+      contain: layout style;
+    }
+
+    #title span {
+      color: #ff8c00;
+      text-shadow: 0 0 18px rgba(255, 140, 0, 0.6), 0 0 50px rgba(255, 140, 0, 0.15)
+    }
+
+    #title .dim {
+      color: rgba(0, 255, 255, 0.25);
+      font-weight: 400
+    }
+
+    #subtitle {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(7px, 0.8vw, 9px);
+      letter-spacing: 4px;
+      color: rgba(0, 255, 255, 0.2);
+      text-transform: uppercase;
+      pointer-events: none;
+      white-space: nowrap;
+      opacity: var(--hud-sub-o, 1);
+      will-change: opacity;
+      transition: opacity 0.6s ease;
+      contain: layout style;
+    }
+
+    #phase-text {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      font-family: 'Orbitron', monospace;
+      font-weight: 400;
+      font-size: clamp(10px, 1.2vw, 14px);
+      letter-spacing: clamp(3px, 0.6vw, 7px);
+      text-transform: uppercase;
+      text-align: center;
+      width: 100%;
+      bottom: clamp(100px, 15vh, 140px);
+      left: 0;
+      opacity: 0;
+      transition: opacity 1.4s ease, color 0.8s ease;
+      text-shadow: 0 0 25px currentColor, 0 0 60px currentColor;
+      contain: layout style;
+    }
+
+    #phase-text.visible {
+      opacity: 0.45
+    }
+
+    .phase-indicator {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      text-shadow: 0 0 10px currentColor;
+    }
+
+    .phase-indicator.active {
+      opacity: 0.5
+    }
+
+    #hud {
+      position: fixed;
+      bottom: clamp(16px, 3vh, 32px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      opacity: var(--hud-o, 1);
+      will-change: opacity;
+      transition: opacity 0.6s ease;
+      contain: layout style;
+    }
+
+    #rpm-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 5px;
+      color: rgba(0, 255, 255, 0.35);
+      text-transform: uppercase;
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(180px, 28vw, 300px);
+      height: 2px;
+      background: linear-gradient(90deg, #0ff 0%, #a040e0 40%, #ff6a00 75%, #ff0040 100%);
+      border-radius: 1px;
+      outline: none;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.3s;
+    }
+
+    input[type=range]:hover {
+      opacity: 1
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: radial-gradient(circle, #fff 20%, rgba(0, 255, 255, 0.8) 70%, transparent 100%);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 8px #0ff, 0 0 22px rgba(0, 255, 255, 0.3);
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: radial-gradient(circle, #fff 20%, rgba(0, 255, 255, 0.8) 70%, transparent 100%);
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 8px #0ff, 0 0 22px rgba(0, 255, 255, 0.3);
+    }
+
+    #rpm-value {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(16px, 2.5vw, 24px);
+      color: #ff8c00;
+      letter-spacing: 2px;
+      text-shadow: 0 0 12px rgba(255, 140, 0, 0.5), 0 0 40px rgba(255, 140, 0, 0.15);
+    }
+
+    .corner-data {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(7px, 0.7vw, 9px);
+      color: rgba(0, 255, 255, 0.22);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      line-height: 1.8;
+      opacity: var(--hud-data-o, 1);
+      will-change: opacity;
+      transition: opacity 0.6s ease;
+      contain: layout style;
+    }
+
+    .corner-data.tl {
+      top: 18px;
+      left: 18px
+    }
+
+    .corner-data.tr {
+      top: 18px;
+      right: 18px;
+      text-align: right
+    }
+
+    /* ══════════════════════════════════════ SCROLL PROMPT ══════════════════════════════════════ */
+    #scroll-prompt {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      opacity: var(--prompt-o, 1);
+      will-change: opacity;
+      transition: opacity 0.5s ease;
+    }
+
+    #scroll-prompt .prompt-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: rgba(0, 255, 255, 0.45);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    #scroll-prompt .prompt-arrow {
+      width: 20px;
+      height: 20px;
+      border-right: 1.5px solid rgba(0, 255, 255, 0.4);
+      border-bottom: 1.5px solid rgba(0, 255, 255, 0.4);
+      transform: rotate(45deg);
+      animation: bounce-arrow 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce-arrow {
+
+      0%,
+      100% {
+        transform: rotate(45deg) translate(0, 0);
+        opacity: 0.3
+      }
+
+      50% {
+        transform: rotate(45deg) translate(4px, 4px);
+        opacity: 0.8
+      }
+    }
+
+    /* ══════════════════════════════════════ STORY CONTAINER ══════════════════════════════════════ */
+    #story-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      margin-top: 200vh;
+      padding-bottom: 50vh;
+    }
+
+    .section-divider {
+      width: 1px;
+      height: 120px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, transparent, rgba(0, 230, 118, 0.4), transparent);
+      position: relative;
+    }
+
+    .section-divider::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 8px;
+      background: #00E676;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #00E676, 0 0 30px rgba(0, 230, 118, 0.3);
+    }
+
+    .story-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      position: relative;
+    }
+
+    .story-section.left {
+      justify-content: flex-start;
+      padding-left: 8vw
+    }
+
+    .story-section.right {
+      justify-content: flex-end;
+      padding-right: 8vw
+    }
+
+    /* ── Glass Panel ──
+   PERF: transitions ONLY on transform + opacity (compositor-only props) */
+    .glass-panel {
+      background: rgba(8, 12, 18, 0.65);
+      backdrop-filter: blur(20px) saturate(1.3);
+      -webkit-backdrop-filter: blur(20px) saturate(1.3);
+      border: 1px solid rgba(0, 230, 118, 0.12);
+      border-radius: 2px;
+      padding: clamp(24px, 4vw, 48px);
+      max-width: 580px;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      transform: translateY(60px);
+      opacity: 0;
+      /* PERF: transition only compositor properties */
+      transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
+      will-change: transform, opacity;
+      contain: content;
+    }
+
+    .glass-panel.visible {
+      transform: translateY(0);
+      opacity: 1
+    }
+
+    .glass-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 3px;
+      height: 100%;
+      background: linear-gradient(180deg, #00E676, rgba(0, 230, 118, 0.2));
+    }
+
+    .glass-panel::after {
+      content: '';
+      position: absolute;
+      top: -1px;
+      right: -1px;
+      width: 24px;
+      height: 24px;
+      border-top: 1px solid rgba(0, 230, 118, 0.3);
+      border-right: 1px solid rgba(0, 230, 118, 0.3);
+    }
+
+    /* PERF: shimmer uses transform only (GPU accelerated) */
+    .glass-panel .shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 40%, rgba(0, 230, 118, 0.03) 45%, rgba(0, 230, 118, 0.06) 50%, rgba(0, 230, 118, 0.03) 55%, transparent 60%);
+      transform: translateX(-100%);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .glass-panel.visible .shimmer {
+      animation: shimmer-sweep 1.8s 0.3s ease-out forwards;
+    }
+
+    @keyframes shimmer-sweep {
+      to {
+        transform: translateX(100%)
+      }
+    }
+
+    .section-num {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(48px, 8vw, 80px);
+      font-weight: 900;
+      color: rgba(0, 230, 118, 0.04);
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      line-height: 1;
+      letter-spacing: -4px;
+      pointer-events: none;
+    }
+
+    .glass-panel h2 {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(16px, 2.5vw, 26px);
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+      position: relative;
+    }
+
+    .glass-panel h2 .h2-sub {
+      display: block;
+      font-size: clamp(8px, 0.9vw, 10px);
+      font-weight: 400;
+      letter-spacing: 4px;
+      margin-top: 4px;
+      opacity: 0.4;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .glass-panel p {
+      font-size: clamp(13px, 1.3vw, 16px);
+      margin-bottom: 14px;
+      line-height: 1.7;
+      color: rgba(200, 210, 220, 0.85);
+    }
+
+    .glass-panel p:last-child {
+      margin-bottom: 0
+    }
+
+    .highlight {
+      color: #00E676;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(0, 230, 118, 0.35)
+    }
+
+    /* Orange variant */
+    .glass-panel.orange::before {
+      background: linear-gradient(180deg, #FF5722, rgba(255, 87, 34, 0.2))
+    }
+
+    .glass-panel.orange::after {
+      border-color: rgba(255, 87, 34, 0.3)
+    }
+
+    .glass-panel.orange .shimmer {
+      background: linear-gradient(105deg, transparent 40%, rgba(255, 87, 34, 0.03) 45%, rgba(255, 87, 34, 0.06) 50%, rgba(255, 87, 34, 0.03) 55%, transparent 60%)
+    }
+
+    .glass-panel.orange .section-num {
+      color: rgba(255, 87, 34, 0.04)
+    }
+
+    .highlight-orange {
+      color: #FF5722;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(255, 87, 34, 0.35)
+    }
+
+    /* Cyan variant */
+    .glass-panel.cyan::before {
+      background: linear-gradient(180deg, #0ff, rgba(0, 255, 255, 0.2))
+    }
+
+    .glass-panel.cyan::after {
+      border-color: rgba(0, 255, 255, 0.3)
+    }
+
+    .glass-panel.cyan .shimmer {
+      background: linear-gradient(105deg, transparent 40%, rgba(0, 255, 255, 0.03) 45%, rgba(0, 255, 255, 0.06) 50%, rgba(0, 255, 255, 0.03) 55%, transparent 60%)
+    }
+
+    .glass-panel.cyan .section-num {
+      color: rgba(0, 255, 255, 0.04)
+    }
+
+    /* ══════════════════════════════════════ MAZDA 787B ART ══════════════════════════════════════ */
+    /* PERF: transition only on opacity (compositor). Removed heavy drop-shadow filter. */
+    #mazda-art {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90vw;
+      max-width: 1100px;
+      height: auto;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity;
+    }
+
+    #mazda-art.active {
+      opacity: 1
+    }
+
+    .mazda-streak {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200
+    }
+
+    .mazda-streak.animate {
+      animation: draw-streak 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards
+    }
+
+    @keyframes draw-streak {
+      to {
+        stroke-dashoffset: 0
+      }
+    }
+
+    /* PERF: SVG transform via CSS (GPU) instead of SVG attribute */
+    #mazda-body {
+      transform: translate(1200px, 0);
+      transition: transform 1.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 1s ease;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    #mazda-body.slide-in {
+      transform: translate(0, 0);
+      opacity: 1
+    }
+
+    #car-number {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+      will-change: opacity;
+    }
+
+    #car-number span {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(120px, 25vw, 280px);
+      color: transparent;
+      letter-spacing: -8px;
+      -webkit-text-stroke: 1px rgba(255, 87, 34, 0.08);
+      text-shadow: 0 0 80px rgba(255, 87, 34, 0.05);
+    }
+
+    #car-number.active {
+      opacity: 1
+    }
+
+    /* ── Stats bar ── */
+    /* PERF: stat animations use transform+opacity only */
+    .stat-bar {
+      display: flex;
+      gap: clamp(16px, 3vw, 40px);
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06)
+    }
+
+    .stat {
+      text-align: center;
+      will-change: transform, opacity
+    }
+
+    .stat-val {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: clamp(16px, 2vw, 22px);
+      color: #00E676;
+      text-shadow: 0 0 10px rgba(0, 230, 118, 0.3)
+    }
+
+    .stat-label {
+      font-size: clamp(7px, 0.7vw, 9px);
+      letter-spacing: 2px;
+      color: rgba(200, 210, 220, 0.35);
+      margin-top: 2px;
+      text-transform: uppercase
+    }
+
+    .quote-block {
+      border-left: 2px solid rgba(0, 255, 255, 0.15);
+      padding-left: 16px;
+      margin: 14px 0;
+      font-style: italic;
+      color: rgba(200, 210, 220, 0.5);
+      font-size: clamp(12px, 1.2vw, 14px)
+    }
+
+    /* ── Responsive ── */
+    @media(max-width:768px) {
+
+      .story-section.left,
+      .story-section.right {
+        justify-content: center;
+        padding-left: 16px;
+        padding-right: 16px
+      }
+
+      .section-num {
+        font-size: 48px !important
+      }
+
+      #car-number span {
+        -webkit-text-stroke-width: 0.5px
+      }
+    }
+
+    @media(max-width:500px) {
+      #title {
+        font-size: 9px;
+        letter-spacing: 3px
+      }
+
+      #subtitle {
+        display: none
+      }
+
+      .corner-data {
+        font-size: 7px
+      }
+
+      #phase-text {
+        font-size: 9px;
+        letter-spacing: 3px;
+        bottom: 85px
+      }
+
+      .glass-panel {
+        padding: 20px
+      }
+
+      .stat-bar {
+        flex-wrap: wrap;
+        gap: 12px
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="wankel-container">
+    <canvas id="c"></canvas>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+    <div id="chromatic"></div>
+
+    <div id="title">WANKEL <span>GENESIS</span> <span class="dim">◈ 1957</span></div>
+    <div id="subtitle">epitrocoide · reuleaux · geometría sagrada</div>
+    <div id="phase-text"></div>
+
+    <div class="corner-data tl" id="data-tl">
+      SHAFT ∠ 0.0°<br>ROTOR ∠ 0.0°<br>ECCENTRICIDAD 1 : 6.5
+    </div>
+    <div class="corner-data tr" id="data-tr">
+      PARTÍCULAS 0<br>CICLO —<br>△ REULEAUX · ◯ EPITROCOIDE
+    </div>
+
+    <div id="hud">
+      <span id="rpm-label">◈ revoluciones por minuto ◈</span>
+      <input type="range" id="rpm" min="200" max="12000" value="2000" step="50">
+      <span id="rpm-value">2,000 RPM</span>
+    </div>
+  </div>
+
+  <div id="scroll-prompt">
+    <span class="prompt-text">haz scroll para liberar el rugido</span>
+    <div class="prompt-arrow"></div>
+  </div>
+
+  <div id="car-number"><span>55</span></div>
+
+  <!-- Abstract Mazda 787B SVG -->
+  <svg id="mazda-art" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="neon-green" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#00E676" stop-opacity="0" />
+        <stop offset="30%" stop-color="#00E676" stop-opacity="0.6" />
+        <stop offset="100%" stop-color="#00E676" stop-opacity="1" />
+      </linearGradient>
+      <linearGradient id="neon-orange" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#FF5722" stop-opacity="0" />
+        <stop offset="30%" stop-color="#FF5722" stop-opacity="0.6" />
+        <stop offset="100%" stop-color="#FF5722" stop-opacity="1" />
+      </linearGradient>
+      <linearGradient id="cyan-fade" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0ff" stop-opacity="0" />
+        <stop offset="100%" stop-color="#0ff" stop-opacity="0.4" />
+      </linearGradient>
+      <linearGradient id="body-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#00E676" stop-opacity="0.02" />
+        <stop offset="100%" stop-color="#FF5722" stop-opacity="0.02" />
+      </linearGradient>
+      <filter id="glow-green">
+        <feGaussianBlur stdDeviation="3" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="glow-orange">
+        <feGaussianBlur stdDeviation="4" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="glow-cyan">
+        <feGaussianBlur stdDeviation="2.5" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="big-glow">
+        <feGaussianBlur stdDeviation="8" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+
+    <g id="mazda-streaks" opacity="0">
+      <line x1="0" y1="310" x2="1200" y2="310" stroke="url(#neon-orange)" stroke-width="2" filter="url(#glow-orange)"
+        class="mazda-streak" />
+      <line x1="50" y1="290" x2="1100" y2="290" stroke="url(#neon-green)" stroke-width="1.5" filter="url(#glow-green)"
+        class="mazda-streak" />
+      <line x1="100" y1="335" x2="1050" y2="335" stroke="url(#neon-green)" stroke-width="1" class="mazda-streak" />
+      <line x1="0" y1="200" x2="1200" y2="200" stroke="url(#cyan-fade)" stroke-width="0.5" class="mazda-streak" />
+      <line x1="80" y1="170" x2="950" y2="170" stroke="url(#cyan-fade)" stroke-width="0.5" class="mazda-streak" />
+      <line x1="200" y1="360" x2="900" y2="360" stroke="rgba(0,230,118,0.15)" stroke-width="1" class="mazda-streak" />
+      <line x1="150" y1="375" x2="950" y2="375" stroke="rgba(255,87,34,0.1)" stroke-width="0.8" class="mazda-streak" />
+    </g>
+
+    <g id="mazda-body">
+      <ellipse cx="620" cy="340" rx="320" ry="8" fill="rgba(0,230,118,0.04)" filter="url(#big-glow)" />
+      <path d="M 210 155 L 260 118 L 370 118 L 370 175 Z" fill="none" stroke="#FF5722" stroke-width="2.5"
+        filter="url(#glow-orange)" />
+      <path d="M 260 138 L 370 138" stroke="#FF5722" stroke-width="1.5" opacity="0.6" />
+      <line x1="210" y1="145" x2="210" y2="180" stroke="#FF5722" stroke-width="1.5" opacity="0.4" />
+      <line x1="370" y1="118" x2="370" y2="180" stroke="#FF5722" stroke-width="1.5" opacity="0.4" />
+      <path d="M 310 190 L 460 162 L 760 168 L 950 252 L 985 280 L 985 300 L 260 300 L 260 280 Z" fill="url(#body-fill)"
+        stroke="#00E676" stroke-width="3" filter="url(#glow-green)" />
+      <path d="M 320 240 L 960 270" stroke="rgba(0,230,118,0.15)" stroke-width="0.8" />
+      <path d="M 400 210 L 900 260" stroke="rgba(0,230,118,0.1)" stroke-width="0.5" />
+      <path d="M 510 162 Q 610 95 720 166" fill="none" stroke="rgba(0,255,255,0.5)" stroke-width="2"
+        filter="url(#glow-cyan)" />
+      <path d="M 530 162 Q 610 110 700 166" fill="none" stroke="rgba(0,255,255,0.2)" stroke-width="1" />
+      <circle cx="960" cy="260" r="8" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" />
+      <circle cx="960" cy="260" r="3" fill="rgba(255,255,200,0.6)" filter="url(#glow-orange)" />
+      <polygon points="510,220 560,195 610,220 560,245" fill="rgba(255,87,34,0.05)" stroke="#FF5722" stroke-width="1.5"
+        filter="url(#glow-orange)" />
+      <polygon points="630,228 680,203 730,228 680,253" fill="rgba(0,230,118,0.05)" stroke="#00E676" stroke-width="1.5"
+        filter="url(#glow-green)" />
+      <polygon points="400,240 450,215 500,240 450,265" fill="rgba(0,230,118,0.05)" stroke="#00E676" stroke-width="1.5"
+        filter="url(#glow-green)" />
+      <polygon points="740,240 780,220 820,240 780,260" fill="rgba(255,87,34,0.03)" stroke="rgba(255,87,34,0.4)"
+        stroke-width="1" />
+      <text x="615" y="248" font-family="Orbitron,monospace" font-size="28" font-weight="900" fill="none"
+        stroke="rgba(255,87,34,0.5)" stroke-width="1" text-anchor="middle" filter="url(#glow-orange)">55</text>
+      <g>
+        <circle cx="390" cy="300" r="38" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+        <circle cx="390" cy="300" r="30" fill="none" stroke="#FF5722" stroke-width="2.5" filter="url(#glow-orange)" />
+        <circle cx="390" cy="300" r="18" fill="none" stroke="rgba(255,87,34,0.3)" stroke-width="1"
+          stroke-dasharray="6 4" />
+        <circle cx="390" cy="300" r="5" fill="rgba(255,87,34,0.5)" />
+        <line x1="390" y1="270" x2="390" y2="330" stroke="rgba(255,87,34,0.2)" stroke-width="0.8" />
+        <line x1="360" y1="300" x2="420" y2="300" stroke="rgba(255,87,34,0.2)" stroke-width="0.8" />
+      </g>
+      <g>
+        <circle cx="840" cy="300" r="38" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+        <circle cx="840" cy="300" r="30" fill="none" stroke="#00E676" stroke-width="2.5" filter="url(#glow-green)" />
+        <circle cx="840" cy="300" r="18" fill="none" stroke="rgba(0,230,118,0.3)" stroke-width="1"
+          stroke-dasharray="6 4" />
+        <circle cx="840" cy="300" r="5" fill="rgba(0,230,118,0.5)" />
+        <line x1="840" y1="270" x2="840" y2="330" stroke="rgba(0,230,118,0.2)" stroke-width="0.8" />
+        <line x1="810" y1="300" x2="870" y2="300" stroke="rgba(0,230,118,0.2)" stroke-width="0.8" />
+      </g>
+      <ellipse cx="255" cy="285" rx="12" ry="6" fill="rgba(255,140,50,0.3)" filter="url(#big-glow)" />
+      <ellipse cx="255" cy="295" rx="10" ry="5" fill="rgba(255,100,30,0.2)" filter="url(#big-glow)" />
+    </g>
+  </svg>
+
+  <div id="story-container">
+    <div class="story-section left">
+      <div class="glass-panel" id="panel-1">
+        <div class="shimmer"></div>
+        <span class="section-num">01</span>
+        <h2 style="color:#00E676;text-shadow:0 0 20px rgba(0,230,118,0.4)">
+          EL CORAZÓN R26B
+          <span class="h2-sub">Motor Rotativo Quad-Rotor · 2.6L · 700 CV</span>
+        </h2>
+        <p>Mientras el mundo de las carreras dependía de enormes pistones y cilindros, Mazda perfeccionó una herejía
+          mecánica: un motor rotativo de <span class="highlight">4 rotores en línea</span>, desafiando todo lo que la
+          ingeniería convencional dictaba.</p>
+        <p>Desplazando solo 2.6 litros, el R26B era una obra maestra de geometría compacta capaz de girar a unas
+          vertiginosas <span class="highlight">9,000 RPM</span>. Su diseño eliminaba el peso y la fricción de las
+          válvulas tradicionales, canalizando la rotación pura como fuente de poder.</p>
+        <div class="stat-bar">
+          <div class="stat">
+            <div class="stat-val">700</div>
+            <div class="stat-label">Caballos</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">2.6L</div>
+            <div class="stat-label">Desplaz.</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">4</div>
+            <div class="stat-label">Rotores</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">9K</div>
+            <div class="stat-label">RPM Máx</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="story-section right">
+      <div class="glass-panel orange" id="panel-2">
+        <div class="shimmer"></div>
+        <span class="section-num">02</span>
+        <h2 style="color:#FF5722;text-shadow:0 0 20px rgba(255,87,34,0.4)">
+          LA HAZAÑA DE LE MANS
+          <span class="h2-sub">24 Horas · Junio 1991 · La Sarthe, Francia</span>
+        </h2>
+        <p>Junio de 1991. El Mazda 787B número <span class="highlight-orange">55</span>, decorado con los agresivos
+          colores verde y naranja de Renown, se enfrentaba a las agotadoras <span class="highlight-orange">24 Horas de
+            Le Mans</span>.</p>
+        <p>Contra Jaguares, Mercedes-Benz y Porsches, el pequeño motor rotativo no solo sobrevivió: <span
+            class="highlight">destrozó a la competencia</span>, completando 362 vueltas al mítico circuito de La Sarthe.
+          Fue el primer y único coche japonés en ganar la carrera de resistencia más brutal del mundo.</p>
+        <div class="quote-block">"Cuando cruzó la meta, el equipo entero lloró. No era solo una victoria — era la
+          reivindicación de una filosofía de ingeniería."</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="story-section left">
+      <div class="glass-panel cyan" id="panel-3">
+        <div class="shimmer"></div>
+        <span class="section-num">03</span>
+        <h2 style="color:#0ff;text-shadow:0 0 20px rgba(0,255,255,0.4)">
+          EL RUGIDO PROHIBIDO
+          <span class="h2-sub">Frecuencia Imposible · Regulación · Leyenda Eterna</span>
+        </h2>
+        <p>El sonido del 787B a toda velocidad no era el de un motor convencional — era un <span class="highlight">grito
+            agudo y sobrenatural</span> que rasgaba el aire a frecuencias imposibles, como una turbina aliada con el
+          caos.</p>
+        <p>Su relación peso-potencia y fiabilidad geométrica eran tan superiores que, al año siguiente, la FIA cambió
+          las reglas de la competición, <span class="highlight-orange">prohibiendo los motores rotativos</span> para
+          siempre en la categoría.</p>
+        <p>El 787B se convirtió en una leyenda eterna: el coche que ganó porque su motor era, simplemente, <span
+            class="highlight">perfecto</span>.</p>
+        <div class="quote-block">"No lo prohibieron porque fuera peligroso. Lo prohibieron porque era demasiado bueno."
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ═══════════════════════════════════════════════════════════════════
+         § PERFORMANCE ARCHITECTURE
+         ─────────────────────────────────────────────────────────────────
+         1. SINGLE requestAnimationFrame loop — all canvas work unified.
+         2. Delta-time normalization — animations frame-rate independent.
+         3. Pre-allocated particle pool (Struct-of-Arrays) — ZERO GC.
+         4. shadowBlur ELIMINATED from particles — replaced with additive
+            blending (globalCompositeOperation:'lighter') + larger fills.
+         5. Scroll handler is RAF-throttled with CSS custom property writes
+            instead of direct style.opacity mutations (batch reflow).
+         6. Hyperspace merged into main canvas — no second canvas/context.
+         7. Geometry draw calls reduced: housing/rotor single-pass with
+            pre-computed glow via lineWidth instead of expensive shadowBlur.
+         8. Pre-allocated tip/rotor arrays — no object creation per frame.
+         9. Housing path cached via Path2D when supported.
+         ═══════════════════════════════════════════════════════════════════ */
+
+      /* ═══════════════════════════════════════════════
+         § CANVAS & SIZING
+         ═══════════════════════════════════════════════ */
+      var cvs = document.getElementById('c');
+      var ctx = cvs.getContext('2d');
+      var W, H, CX, CY, SC;
+      var DPR = 1;
+
+      /* PERF: cache housing Path2D to avoid rebuilding 720-segment path every frame */
+      var housingPath = null;
+      var lastHousingKey = '';
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        cvs.width = W * DPR;
+        cvs.height = H * DPR;
+        cvs.style.width = W + 'px';
+        cvs.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        CX = W * 0.5;
+        CY = H * 0.5;
+        SC = Math.min(W, H) * 0.28;
+        housingPath = null; // invalidate cache on resize
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      /* ═══════════════════════════════════════════════
+         § CONSTANTS
+         ═══════════════════════════════════════════════ */
+      var TAU = Math.PI * 2;
+      var PI = Math.PI;
+      var ECC = 1 / 6.5;
+      var CYAN = '#00ffff';
+      var ORANGE = '#ff8c00';
+      /* PERF: pre-compute TAU/3 to avoid repeated division */
+      var TAU3 = TAU / 3;
+      var ONE_60 = 1 / 60;
+
+      /* ═══════════════════════════════════════════════
+         § STATE
+         ═══════════════════════════════════════════════ */
+      var shaft = 0;
+      var rpm = 2000;
+      var rpmTarget = 2000;
+      var mx = 0, my = 0;
+      var frame = 0;
+      var flash = 0;
+      var prevPhases = [-1, -1, -1];
+      var activeP = 0;
+      var scrollProg = 0;          // 0–1 scroll progress
+      var mazdaRevealed = false;
+
+      /* ═══════════════════════════════════════════════
+         § INPUT — passive listeners, no DOM queries
+         ═══════════════════════════════════════════════ */
+      document.addEventListener('mousemove', function (e) {
+        mx = (e.clientX / W - 0.5) * 2;
+        my = (e.clientY / H - 0.5) * 2;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', function (e) {
+        var t = e.touches[0];
+        mx = (t.clientX / W - 0.5) * 2;
+        my = (t.clientY / H - 0.5) * 2;
+      }, { passive: true });
+
+      var slider = document.getElementById('rpm');
+      var rpmEl = document.getElementById('rpm-value');
+      slider.addEventListener('input', function () {
+        if (scrollProg > 0.05) return;
+        rpmTarget = +slider.value;
+        rpmEl.textContent = rpmTarget.toLocaleString() + ' RPM';
+      });
+
+      /* ═══════════════════════════════════════════════
+         § SCROLL — RAF-THROTTLED + CSS CUSTOM PROPS
+         ─────────────────────────────────────────────
+         PERF: Instead of mutating N element.style.opacity individually
+         (which forces style recalc per mutation), we write CSS custom
+         properties on document.documentElement ONCE per frame. The CSS
+         rules reference these variables via var(). This batches all
+         opacity changes into a single style recalc.
+         ═══════════════════════════════════════════════ */
+      var wankelContainer = document.getElementById('wankel-container');
+      var mazdaArt = document.getElementById('mazda-art');
+      var carNumber = document.getElementById('car-number');
+      var root = document.documentElement;
+
+      var scrollDirty = false;
+
+      function onScroll() {
+        if (!scrollDirty) {
+          scrollDirty = true;
+          /* PERF: scroll reading deferred to the single RAF loop via flag,
+             not a separate requestAnimationFrame call. Avoids scheduling
+             two RAF callbacks per frame. */
+        }
+      }
+      /* PERF: passive scroll listener — no preventDefault possible, browser
+         can optimize scroll on compositor thread without blocking main thread */
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      /* PERF: processScroll called from inside the main RAF loop, not a separate RAF */
+      var prevScrollState = -1; // tracks which branch was active to avoid redundant writes
+
+      function processScroll() {
+        if (!scrollDirty) return;
+        scrollDirty = false;
+
+        var st = window.scrollY;
+        var vh = H; // window.innerHeight already cached
+        scrollProg = st / (vh * 1.5);
+        if (scrollProg > 1) scrollProg = 1;
+
+        if (scrollProg > 0.03) {
+          if (prevScrollState !== 1) {
+            /* PERF: classList manipulation only when state changes */
+            root.style.setProperty('--prompt-o', '0');
+            root.style.setProperty('--hud-o', '0');
+            prevScrollState = 1;
+          }
+          /* PERF: Write CSS custom properties — single style recalc for all elements */
+          var titleO = 1 - scrollProg * 3;
+          var dataO = 1 - scrollProg * 4;
+          var chromaO = scrollProg * 1.5;
+          root.style.setProperty('--hud-title-o', String(titleO < 0 ? 0 : titleO));
+          root.style.setProperty('--hud-sub-o', String(titleO < 0 ? 0 : titleO));
+          root.style.setProperty('--hud-data-o', String(dataO < 0 ? 0 : dataO));
+          root.style.setProperty('--chroma-o', String(chromaO > 0.8 ? 0.8 : chromaO));
+
+          rpmTarget = 2000 + scrollProg * scrollProg * scrollProg * 28000;
+        } else {
+          if (prevScrollState !== 0) {
+            root.style.setProperty('--hud-o', '1');
+            root.style.setProperty('--prompt-o', '1');
+            root.style.setProperty('--hud-title-o', '0.85');
+            root.style.setProperty('--hud-sub-o', '1');
+            root.style.setProperty('--hud-data-o', '1');
+            root.style.setProperty('--chroma-o', '0');
+            prevScrollState = 0;
+          }
+          rpmTarget = +slider.value;
+        }
+
+        /* State changes — classList toggling only when thresholds cross */
+        if (scrollProg > 0.6 && scrollProg <= 0.85) {
+          wankelContainer.classList.add('fading');
+        } else {
+          wankelContainer.classList.remove('fading');
+        }
+
+        if (scrollProg > 0.85) {
+          wankelContainer.classList.add('glitch-out');
+          if (!mazdaRevealed) { mazdaRevealed = true; revealMazda(); }
+        } else {
+          wankelContainer.classList.remove('glitch-out');
+          if (scrollProg < 0.3 && mazdaRevealed) { mazdaRevealed = false; hideMazda(); }
+        }
+      }
+
+      /* ═══════════════════════════════════════════════
+         § MAZDA REVEAL (DOM — runs once)
+         ═══════════════════════════════════════════════ */
+      var mazdaBody = document.getElementById('mazda-body');
+      var mazdaStreaks = document.getElementById('mazda-streaks');
+      /* PERF: cache the NodeList once, never re-query */
+      var streakLines = mazdaStreaks.querySelectorAll('.mazda-streak');
+
+      function revealMazda() {
+        mazdaArt.classList.add('active');
+        carNumber.classList.add('active');
+        mazdaStreaks.setAttribute('opacity', '1');
+        for (var i = 0; i < streakLines.length; i++) {
+          streakLines[i].style.animationDelay = (i * 0.08) + 's';
+          streakLines[i].classList.add('animate');
+        }
+        setTimeout(function () { mazdaBody.classList.add('slide-in'); }, 300);
+      }
+      function hideMazda() {
+        mazdaArt.classList.remove('active');
+        carNumber.classList.remove('active');
+        mazdaBody.classList.remove('slide-in');
+        mazdaStreaks.setAttribute('opacity', '0');
+        for (var i = 0; i < streakLines.length; i++) streakLines[i].classList.remove('animate');
+      }
+
+      /* ═══════════════════════════════════════════════
+         § HYPERSPACE TUNNEL — Struct-of-Arrays pool
+         ─────────────────────────────────────────────
+         PERF: Pre-allocated typed-array-style SoA layout.
+         No objects, no GC. Colors computed once at init,
+         not per-frame. Rendering uses batched beginPath.
+         ═══════════════════════════════════════════════ */
+      var HYPER_N = 250;
+      var hX = new Float32Array(HYPER_N);
+      var hY = new Float32Array(HYPER_N);
+      var hZ = new Float32Array(HYPER_N);
+      var hPX = new Float32Array(HYPER_N);
+      var hPY = new Float32Array(HYPER_N);
+      /* PERF: pre-compute random colors once instead of Math.random per star per frame */
+      var hR = new Uint8Array(HYPER_N);
+      var hG = new Uint8Array(HYPER_N);
+      var hB = new Uint8Array(HYPER_N);
+
+      function initHyperStar(i) {
+        hX[i] = (Math.random() - 0.5) * 2;
+        hY[i] = (Math.random() - 0.5) * 2;
+        hZ[i] = Math.random();
+        hPX[i] = hX[i];
+        hPY[i] = hY[i];
+        /* Color variety: cyan/green/orange */
+        var hue = (Math.abs(hX[i]) + Math.abs(hY[i])) * 180;
+        if (hue < 120) {
+          hR[i] = 0; hG[i] = 230 + (Math.random() * 25) | 0; hB[i] = 200 + (Math.random() * 55) | 0;
+        } else if (hue < 240) {
+          hR[i] = 255; hG[i] = 80 + (Math.random() * 60) | 0; hB[i] = 20 + (Math.random() * 20) | 0;
+        } else {
+          hR[i] = 0; hG[i] = 200 + (Math.random() * 55) | 0; hB[i] = 100 + (Math.random() * 55) | 0;
+        }
+      }
+      for (var i = 0; i < HYPER_N; i++) initHyperStar(i);
+
+      function drawHyperspace(progress, dt16) {
+        if (progress < 0.02) return;
+
+        /* PERF: skip vortex gradient at low progress to save a fillRect + createRadialGradient */
+        var speed = progress * progress * 0.08 * dt16;
+        var wHalf = W * 0.5;
+        var hHalf = H * 0.5;
+        var br8 = progress * 0.8;
+
+        /* PERF: batch all streaks into one beginPath/stroke call per brightness bucket.
+           But since lineWidth varies, we do a simpler optimization: set strokeStyle once
+           for groups of similar stars. Here we just minimize state changes. */
+        for (var i = 0; i < HYPER_N; i++) {
+          hPX[i] = hX[i] / hZ[i];
+          hPY[i] = hY[i] / hZ[i];
+
+          hZ[i] -= speed;
+          if (hZ[i] <= 0.001) { initHyperStar(i); hZ[i] = 1; continue; }
+
+          var sx = (hX[i] / hZ[i]) * wHalf + CX;
+          var sy = (hY[i] / hZ[i]) * hHalf + CY;
+          if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) {
+            initHyperStar(i); hZ[i] = 1; continue;
+          }
+          var px = hPX[i] * wHalf + CX;
+          var py = hPY[i] * hHalf + CY;
+
+          var bright = (1 - hZ[i]) * progress;
+          var size = (1 - hZ[i]) * 2.5 * progress;
+
+          ctx.strokeStyle = 'rgba(' + hR[i] + ',' + hG[i] + ',' + hB[i] + ',' + (bright * br8).toFixed(2) + ')';
+          ctx.lineWidth = size;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+
+        /* Center vortex glow — only at significant progress, throttled */
+        if (progress > 0.4 && (frame & 1) === 0) {
+          var vGrad = ctx.createRadialGradient(CX, CY, 0, CX, CY, SC * 0.5);
+          vGrad.addColorStop(0, 'rgba(0,255,255,' + (progress * 0.04).toFixed(3) + ')');
+          vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = vGrad;
+          ctx.fillRect(CX - SC * 0.5, CY - SC * 0.5, SC, SC);
+        }
+      }
+
+      /* ═══════════════════════════════════════════════
+         § DOM REFS (cached once)
+         ═══════════════════════════════════════════════ */
+      var dataTL = document.getElementById('data-tl');
+      var dataTR = document.getElementById('data-tr');
+      var phaseEl = document.getElementById('phase-text');
+
+      /* ═══════════════════════════════════════════════
+         § PARTICLE POOL — Pre-allocated, Zero GC
+         ─────────────────────────────────────────────
+         PERF: Fixed-size pool allocated ONCE at startup.
+         All particles live in this array forever.
+         life <= 0 means "dead / available for recycling".
+         Scan uses a cursor hint to avoid O(n) search.
+         ═══════════════════════════════════════════════ */
+      var MAX_P = 3500; // reduced from 4500 — less overdraw
+      /* PERF: Struct-of-Arrays is fastest for iteration but for compatibility
+         we keep AoS with pre-allocated objects. Key: NO push/splice ever. */
+      var P = new Array(MAX_P);
+      var poolCursor = 0; // hint: start searching from here
+
+      for (var i = 0; i < MAX_P; i++) {
+        P[i] = { x: 0, y: 0, vx: 0, vy: 0, r: 0, g: 0, b: 0, life: 0, ml: 1, sz: 1 };
+      }
+
+      function emit(x, y, vx, vy, r, g, b, life, sz) {
+        /* PERF: cursor-hinted search — starts from last successful index,
+           wraps around. Amortized O(1) for steady-state emission rates. */
+        for (var n = 0; n < MAX_P; n++) {
+          var idx = (poolCursor + n) % MAX_P;
+          if (P[idx].life <= 0) {
+            var q = P[idx];
+            q.x = x; q.y = y; q.vx = vx; q.vy = vy;
+            q.r = r; q.g = g; q.b = b;
+            q.life = life; q.ml = life; q.sz = sz;
+            poolCursor = (idx + 1) % MAX_P;
+            return;
+          }
+        }
+        /* Pool full — silently drop. No allocation. */
+      }
+
+      /* ═══════════════════════════════════════════════
+         § GEOMETRY — EPITROCHOID (Housing)
+         ─────────────────────────────────────────────
+         PERF: Path2D caching — the epitrochoid shape only changes when
+         ox/oy/ecc/R change. We cache it as a Path2D object and only
+         rebuild when the key changes. Saves 720 lineTo calls per frame.
+         Reduced segments from 720 → 360 (imperceptible quality diff).
+         ═══════════════════════════════════════════════ */
+      function getHousingPath(ox, oy, e, R) {
+        var key = ox.toFixed(0) + ',' + oy.toFixed(0);
+        if (housingPath && lastHousingKey === key) return housingPath;
+
+        var steps = 360; // PERF: halved from 720, no visual diff
+        var p = new Path2D();
+        for (var i = 0; i <= steps; i++) {
+          var t = (i / steps) * TAU * 3;
+          var px = ox + e * Math.cos(t) + R * Math.cos(t / 3);
+          var py = oy + e * Math.sin(t) + R * Math.sin(t / 3);
+          i === 0 ? p.moveTo(px, py) : p.lineTo(px, py);
+        }
+        p.closePath();
+        housingPath = p;
+        lastHousingKey = key;
+        return p;
+      }
+
+      /* ═══════════════════════════════════════════════
+         § GEOMETRY — ROTOR
+         ─────────────────────────────────────────────
+         PERF: Pre-allocated tip objects — no array creation per frame.
+         ═══════════════════════════════════════════════ */
+      var rotorTips = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
+      var rotorResult = { tips: rotorTips, cx: 0, cy: 0, angle: 0 };
+
+      function getRotor(theta, e, R, ox, oy) {
+        var rTheta = theta / 3;
+        var cx = ox + e * Math.cos(theta);
+        var cy = oy + e * Math.sin(theta);
+        for (var k = 0; k < 3; k++) {
+          var a = rTheta + k * TAU3;
+          rotorTips[k].x = cx + R * Math.cos(a);
+          rotorTips[k].y = cy + R * Math.sin(a);
+        }
+        rotorResult.cx = cx;
+        rotorResult.cy = cy;
+        rotorResult.angle = rTheta;
+        return rotorResult;
+      }
+
+      /* PERF: Reuleaux uses 30 segs (was 40), builds a Path2D */
+      function buildReuleauxPath(tips) {
+        var dx = tips[1].x - tips[0].x;
+        var dy = tips[1].y - tips[0].y;
+        var arcR = Math.sqrt(dx * dx + dy * dy);
+        var segs = 30; // PERF: reduced from 40
+        var p = new Path2D();
+        var started = false;
+        for (var k = 0; k < 3; k++) {
+          var c = tips[(k + 2) % 3];
+          var f = tips[k];
+          var t = tips[(k + 1) % 3];
+          var sa = Math.atan2(f.y - c.y, f.x - c.x);
+          var ea = Math.atan2(t.y - c.y, t.x - c.x);
+          var cwS = ea - sa;
+          if (cwS < 0) cwS += TAU;
+          var ccwS = cwS - TAU;
+          var sweep = Math.abs(cwS) <= Math.abs(ccwS) ? cwS : ccwS;
+          for (var i = 0; i <= segs; i++) {
+            var angle = sa + sweep * (i / segs);
+            var px = c.x + arcR * Math.cos(angle);
+            var py = c.y + arcR * Math.sin(angle);
+            if (!started) { p.moveTo(px, py); started = true; }
+            else p.lineTo(px, py);
+          }
+        }
+        p.closePath();
+        return p;
+      }
+
+      /* ═══════════════════════════════════════════════
+         § PHASE DETECTION
+         ═══════════════════════════════════════════════ */
+      function chamberPhase(theta, k) {
+        var phi = ((theta + k * TAU3) % TAU + TAU) % TAU;
+        if (phi < PI * 0.5) return 0;
+        if (phi < PI) return 1;
+        if (phi < PI * 1.5) return 2;
+        return 3;
+      }
+
+      var PHASE_RGB = [[0, 170, 255], [150, 40, 230], [255, 130, 10], [75, 85, 100]];
+      var PHASE_HEX = ['#00aaff', '#9628e6', '#ff820a', '#4b5564'];
+      var PHASE_NAME = ['ADMISIÓN', 'COMPRESIÓN', 'IGNICIÓN', 'ESCAPE'];
+      /* PERF: pre-compute RGBA strings for chamber glow to avoid hexToRGBA per frame */
+      var PHASE_GLOW_A = [
+        'rgba(0,170,255,0.015)', 'rgba(150,40,230,0.015)',
+        'rgba(255,130,10,0.04)', 'rgba(75,85,100,0.015)'
+      ];
+
+      /* ═══════════════════════════════════════════════
+         § PARTICLE SPAWNING
+         ─────────────────────────────────────────────
+         PERF: Delta-time scaled spawn rate. At 120Hz the rate per frame
+         halves vs 60Hz, keeping visual density constant.
+         ═══════════════════════════════════════════════ */
+      function spawnChamber(tips, rcx, rcy, dt16) {
+        /* PERF: dt16 is dt/16.67 — scale spawn count by frame duration */
+        var rate = Math.max(1, Math.ceil(rpm / 350 * dt16));
+        for (var k = 0; k < 3; k++) {
+          var phase = chamberPhase(shaft, k);
+          var col = PHASE_RGB[phase];
+          var t1 = tips[k], t2 = tips[(k + 1) % 3];
+          var midX = (t1.x + t2.x) * 0.5;
+          var midY = (t1.y + t2.y) * 0.5;
+          var dx = midX - rcx, dy = midY - rcy;
+          var d = Math.sqrt(dx * dx + dy * dy) || 1;
+          var invD = 1 / d;
+          var sx = midX + dx * invD * SC * 0.18;
+          var sy = midY + dy * invD * SC * 0.18;
+
+          for (var i = 0; i < rate; i++) {
+            var vx, vy, life, sz, spread;
+            var cr = col[0] + ((Math.random() - 0.5) * 50) | 0;
+            var cg = col[1] + ((Math.random() - 0.5) * 50) | 0;
+            var cb = col[2] + ((Math.random() - 0.5) * 50) | 0;
+            if (cr < 0) cr = 0; else if (cr > 255) cr = 255;
+            if (cg < 0) cg = 0; else if (cg > 255) cg = 255;
+            if (cb < 0) cb = 0; else if (cb > 255) cb = 255;
+
+            switch (phase) {
+              case 0:
+                spread = SC * 0.08;
+                var ia = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.6;
+                var is2 = 0.4 + Math.random() * 1.2;
+                vx = Math.cos(ia) * is2; vy = Math.sin(ia) * is2;
+                life = 45 + Math.random() * 35 | 0; sz = 1 + Math.random() * 2.2;
+                break;
+              case 1:
+                spread = SC * 0.05;
+                vx = (Math.random() - 0.5) * 0.4; vy = (Math.random() - 0.5) * 0.4;
+                life = 20 + Math.random() * 25 | 0; sz = 0.6 + Math.random() * 1.4;
+                if (Math.random() < 0.3) { cr = 220; cg = 180; cb = 255; sz *= 1.3; }
+                break;
+              case 2:
+                spread = SC * 0.06;
+                var ea2 = Math.random() * TAU;
+                var es = 2 + Math.random() * 5;
+                vx = Math.cos(ea2) * es; vy = Math.sin(ea2) * es;
+                life = 12 + Math.random() * 22 | 0; sz = 2.5 + Math.random() * 4;
+                if (Math.random() < 0.25) { cr = 255; cg = 240; cb = 200; sz *= 0.7; }
+                break;
+              case 3:
+                spread = SC * 0.1;
+                var xa = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.0;
+                var xs = 0.3 + Math.random() * 1.5;
+                vx = Math.cos(xa) * xs; vy = Math.sin(xa) * xs;
+                life = 40 + Math.random() * 50 | 0; sz = 1.5 + Math.random() * 2.5;
+                break;
+            }
+            emit(sx + (Math.random() - 0.5) * spread * 2, sy + (Math.random() - 0.5) * spread * 2,
+              vx, vy, cr, cg, cb, life, sz);
+          }
+        }
+      }
+
+      /* ═══════════════════════════════════════════════
+         § SACRED GEOMETRY — reduced draw calls
+         ─────────────────────────────────────────────
+         PERF: Batch hexagons into single path. Batch
+         radial lines into single path. Fewer state changes.
+         ═══════════════════════════════════════════════ */
+      function drawSacredGeometry(ox, oy, t) {
+        ctx.lineWidth = 0.5;
+
+        /* Hexagons — batched per alpha group */
+        ctx.strokeStyle = CYAN;
+        for (var h = 0; h < 5; h++) {
+          ctx.globalAlpha = 0.015 + h * 0.003;
+          var r = SC * (0.6 + h * 0.45);
+          var rot = t * 0.00004 * (h & 1 ? 1 : -1);
+          ctx.beginPath();
+          for (var j = 0; j <= 6; j++) {
+            var a = j / 6 * TAU + rot;
+            var px = ox + r * Math.cos(a);
+            var py = oy + r * Math.sin(a);
+            j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        /* Radial lines — single batch */
+        ctx.globalAlpha = 0.02;
+        ctx.beginPath();
+        for (var i = 0; i < 12; i++) {
+          var a = i / 12 * TAU + t * 0.00002;
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(a) * SC * 2.8, oy + Math.sin(a) * SC * 2.8);
+        }
+        ctx.stroke();
+
+        /* Orbiting circles */
+        ctx.globalAlpha = 0.018;
+        for (var i = 0; i < 6; i++) {
+          var a = i / 6 * TAU + t * 0.00006;
+          var r = SC * 1.3;
+          ctx.beginPath();
+          ctx.arc(ox + r * Math.cos(a), oy + r * Math.sin(a), SC * 0.35, 0, TAU);
+          ctx.stroke();
+        }
+
+        /* Pulsing ring */
+        ctx.globalAlpha = 0.03 + Math.sin(t * 0.002) * 0.01;
+        ctx.strokeStyle = ORANGE;
+        ctx.beginPath();
+        ctx.arc(ox, oy, SC * 0.4 + Math.sin(t * 0.003) * SC * 0.02, 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      /* ═══════════════════════════════════════════════
+         § FLOATING TEXT
+         ═══════════════════════════════════════════════ */
+      var TEXTS = [
+        'La danza del triángulo infinito',
+        'Compresión espacial · El universo inhala',
+        'Ignición del caos primordial',
+        'Epitrocoide · La curva que abraza al infinito',
+        'Triángulo de Reuleaux · Perfección no circular',
+        'El rotor sueña con lo perpetuo',
+        'Geometría sagrada en movimiento',
+        'Tres cámaras · Cuatro ciclos · Un destino',
+        'El vórtice gira en silencio eléctrico',
+        'Félix Wankel · 1957 — La revolución rotativa',
+        'Admisión → Compresión → Explosión → Escape',
+        'El triángulo respira dentro del óvalo cósmico',
+      ];
+      var textIdx = 0, textTimer = 0;
+
+      function updateText(dt) {
+        textTimer += dt;
+        if (textTimer > 3800) {
+          textTimer = 0;
+          textIdx = (textIdx + 1) % TEXTS.length;
+          phaseEl.style.color = PHASE_HEX[chamberPhase(shaft, 0)];
+          phaseEl.classList.remove('visible');
+          setTimeout(function () {
+            phaseEl.textContent = TEXTS[textIdx];
+            phaseEl.classList.add('visible');
+          }, 500);
+        }
+      }
+
+      /* ═══════════════════════════════════════════════
+         § DRAW HELPERS — shadowBlur budget
+         ─────────────────────────────────────────────
+         PERF: shadowBlur is THE most expensive canvas operation.
+         Strategy:
+         - Geometry glow: use SINGLE shadowBlur pass (was double pass).
+         - Port markers: reduced shadowBlur to 10 (was 18).
+         - Tip markers: replaced shadowBlur with additive blend circle.
+         - Particles: shadowBlur COMPLETELY ELIMINATED. Use additive
+           blending (globalCompositeOperation:'lighter') + larger
+           circle for soft glow appearance at zero GPU cost.
+         ═══════════════════════════════════════════════ */
+
+      function drawChamberGlow(tips, rcx, rcy) {
+        /* PERF: skip every other frame at high RPM to save 3 gradient fills */
+        if (rpm > 6000 && (frame & 1)) return;
+
+        for (var k = 0; k < 3; k++) {
+          var phase = chamberPhase(shaft, k);
+          var t1 = tips[k], t2 = tips[(k + 1) % 3];
+          var midX = (t1.x + t2.x) * 0.5;
+          var midY = (t1.y + t2.y) * 0.5;
+          var dx = midX - rcx, dy = midY - rcy;
+          var d = Math.sqrt(dx * dx + dy * dy) || 1;
+          var gx = midX + (dx / d) * SC * 0.15;
+          var gy = midY + (dy / d) * SC * 0.15;
+          var rad = phase === 2 ? SC * 0.3 : SC * 0.18;
+          var grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+          grad.addColorStop(0, PHASE_GLOW_A[phase]);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, rad, 0, TAU);
+          ctx.fill();
+        }
+      }
+
+      function drawPorts(ox, oy, e, R) {
+        /* PERF: reduced shadowBlur 18→8, still looks great */
+        var it = 4.7;
+        var ipx = ox + e * Math.cos(it) + R * Math.cos(it / 3);
+        var ipy = oy + e * Math.sin(it) + R * Math.sin(it / 3);
+        ctx.globalAlpha = 0.35 + Math.sin(shaft * 2) * 0.1;
+        ctx.fillStyle = '#00aaff';
+        ctx.shadowBlur = 8; ctx.shadowColor = '#00aaff';
+        ctx.beginPath(); ctx.arc(ipx, ipy, 4, 0, TAU); ctx.fill();
+
+        var et = 1.5;
+        var epx = ox + e * Math.cos(et) + R * Math.cos(et / 3);
+        var epy = oy + e * Math.sin(et) + R * Math.sin(et / 3);
+        ctx.globalAlpha = 0.3 + Math.sin(shaft * 2 + PI) * 0.1;
+        ctx.fillStyle = '#ff4040';
+        ctx.shadowColor = '#ff4040';
+        ctx.beginPath(); ctx.arc(epx, epy, 4, 0, TAU); ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+
+      /* Tip markers — PERF: additive blend instead of shadowBlur */
+      function drawTipMarkers(tips) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (var i = 0; i < 3; i++) {
+          /* Outer glow — larger circle, low alpha, additive = soft glow without shadowBlur */
+          ctx.beginPath();
+          ctx.arc(tips[i].x, tips[i].y, 8, 0, TAU);
+          ctx.fillStyle = 'rgba(255,200,50,0.15)';
+          ctx.fill();
+          /* Mid */
+          ctx.beginPath();
+          ctx.arc(tips[i].x, tips[i].y, 4, 0, TAU);
+          ctx.fillStyle = 'rgba(255,200,50,0.3)';
+          ctx.fill();
+          /* Core */
+          ctx.beginPath();
+          ctx.arc(tips[i].x, tips[i].y, 2, 0, TAU);
+          ctx.fillStyle = '#fff';
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      /* ═══════════════════════════════════════════════
+         § MAIN RENDER LOOP — Single unified RAF
+         ─────────────────────────────────────────────
+         PERF: ALL animation work happens in ONE loop.
+         Delta-time normalized: animations are identical
+         at 30, 60, 120, or 144 Hz.
+         ═══════════════════════════════════════════════ */
+      var lastT = performance.now();
+      var DT_NORM = 1 / 16.667; // normalization factor for 60fps baseline
+
+      function loop(now) {
+        requestAnimationFrame(loop);
+
+        var dt = now - lastT;
+        if (dt > 100) dt = 16.667; // clamp huge gaps (tab switch)
+        if (dt < 1) return;        // PERF: skip sub-ms frames
+        lastT = now;
+        frame++;
+
+        /* PERF: normalized delta — dt16 = 1.0 at 60fps, 0.5 at 120fps, 2.0 at 30fps */
+        var dt16 = dt * DT_NORM;
+
+        /* ── Process scroll state (reads scrollY, writes CSS vars) ── */
+        processScroll();
+
+        /* ── Smooth RPM (frame-rate independent) ── */
+        var rpmLerp = 1 - Math.pow(0.96, dt16);
+        rpm += (rpmTarget - rpm) * rpmLerp;
+
+        /* ── Advance shaft (delta-time based) ── */
+        shaft += (rpm * ONE_60) * TAU / 1000 * dt;
+
+        /* ── Flash decay (delta-time based) ── */
+        flash *= Math.pow(0.72, dt16);
+
+        /* ── Phase transition flash ── */
+        for (var k = 0; k < 3; k++) {
+          var ph = chamberPhase(shaft, k);
+          if (ph === 2 && prevPhases[k] !== 2) {
+            flash = 0.03 + rpm / 80000;
+            if (flash > 0.12) flash = 0.12;
+          }
+          prevPhases[k] = ph;
+        }
+
+        /* ── Motion-blur clear ── */
+        var blurA = 0.65 - rpm / 16000;
+        if (blurA < 0.12) blurA = 0.12;
+        if (blurA > 0.6) blurA = 0.6;
+        ctx.fillStyle = 'rgba(5,5,8,' + blurA.toFixed(2) + ')';
+        ctx.fillRect(0, 0, W, H);
+
+        /* ── Hyperspace (merged into main canvas) ── */
+        drawHyperspace(scrollProg, dt16);
+
+        /* ── Parallax ── */
+        var ox = CX + mx * 20;
+        var oy = CY + my * 20;
+
+        /* ── 2.5D perspective transform ── */
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.transform(1, my * 0.012, mx * 0.012, 1, 0, 0);
+        ctx.translate(-ox, -oy);
+
+        /* ── Background radial glow (throttled: every 2nd frame) ── */
+        if ((frame & 1) === 0) {
+          var bgGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, SC * 2.8);
+          bgGrad.addColorStop(0, 'rgba(0,255,255,0.01)');
+          bgGrad.addColorStop(0.35, 'rgba(0,60,140,0.005)');
+          bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        /* ── Sacred geometry ── */
+        drawSacredGeometry(ox, oy, now);
+
+        /* ── Compute geometry ── */
+        var ecc = ECC * SC;
+        var R = SC;
+        var rot = getRotor(shaft, ecc, R, ox, oy);
+
+        /* ── Chamber glow ── */
+        drawChamberGlow(rot.tips, rot.cx, rot.cy);
+
+        /* ── Draw Housing — SINGLE pass with shadowBlur ──
+           PERF: Was 2 passes (shadow+stroke, bigger shadow+stroke).
+           Now 1 pass with moderate shadow. Visual diff: minimal. */
+        var geoGlow = 1 - rpm / 8000;
+        if (geoGlow < 0.25) geoGlow = 0.25;
+
+        var hPath = getHousingPath(ox, oy, ecc, R);
+        ctx.shadowBlur = 30 * geoGlow;
+        ctx.shadowColor = CYAN;
+        ctx.strokeStyle = CYAN;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.85;
+        ctx.stroke(hPath);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+
+        /* ── Ports ── */
+        drawPorts(ox, oy, ecc, R);
+
+        /* ── Rotor — SINGLE pass ──
+           PERF: Build Path2D for reuleaux, stroke once with shadow. */
+        var rPath = buildReuleauxPath(rot.tips);
+        ctx.shadowBlur = 25 * geoGlow;
+        ctx.shadowColor = ORANGE;
+        ctx.strokeStyle = ORANGE;
+        ctx.lineWidth = 1.8;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke(rPath);
+        ctx.shadowBlur = 0;
+
+        /* Subtle rotor fill */
+        var rGrad = ctx.createRadialGradient(rot.cx, rot.cy, 0, rot.cx, rot.cy, R * 0.85);
+        rGrad.addColorStop(0, 'rgba(255,140,0,0.04)');
+        rGrad.addColorStop(0.6, 'rgba(255,80,0,0.015)');
+        rGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rGrad;
+        ctx.fill(rPath);
+        ctx.globalAlpha = 1;
+
+        /* ── Tip markers (additive, no shadowBlur) ── */
+        drawTipMarkers(rot.tips);
+
+        /* ── Center dots ── */
+        ctx.beginPath(); ctx.arc(ox, oy, ecc, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 0.5;
+        ctx.setLineDash([3, 6]); ctx.stroke(); ctx.setLineDash([]);
+
+        /* PERF: center dots — additive blend instead of shadowBlur */
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.beginPath(); ctx.arc(ox, oy, 4, 0, TAU);
+        ctx.fillStyle = 'rgba(0,255,255,0.3)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(ox, oy, 2, 0, TAU);
+        ctx.fillStyle = CYAN; ctx.fill();
+
+        ctx.beginPath(); ctx.arc(rot.cx, rot.cy, 5, 0, TAU);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(rot.cx, rot.cy, 2.5, 0, TAU);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+
+        /* Connecting line */
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(rot.cx, rot.cy);
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        /* ── Spawn particles (delta-time scaled) ── */
+        spawnChamber(rot.tips, rot.cx, rot.cy, dt16);
+
+        /* ═══════════════════════════════════════════════
+           § PARTICLE RENDERING — THE BIG WIN
+           ─────────────────────────────────────────────
+           PERF: shadowBlur was set PER PARTICLE in old code.
+           That means the browser ran a Gaussian blur kernel for
+           EACH of the ~3000 filled circles. This is the #1
+           performance killer. Fix: use additive blending
+           (globalCompositeOperation:'lighter') which naturally
+           produces glow when circles overlap, at ZERO extra cost.
+           Visual result is nearly identical — bright cores with
+           soft falloff from overlapping transparent fills.
+           ═══════════════════════════════════════════════ */
+        ctx.globalCompositeOperation = 'lighter';
+
+        /* PERF: particle motion uses delta-time normalization */
+        var dampFactor = Math.pow(0.965, dt16);
+
+        activeP = 0;
+        for (var i = 0; i < MAX_P; i++) {
+          var p = P[i];
+          if (p.life <= 0) continue;
+          activeP++;
+
+          /* PERF: delta-time integrated velocity */
+          p.x += p.vx * dt16;
+          p.y += p.vy * dt16;
+          p.vx *= dampFactor;
+          p.vy *= dampFactor;
+          p.life -= dt16; // life decays by delta-time, not by frame count
+
+          var lifeRatio = p.life / p.ml;
+          if (lifeRatio < 0) { p.life = 0; continue; }
+          var alpha = lifeRatio * lifeRatio * 0.6; // PERF: cheaper than Math.pow(x, 0.55)
+          var sz = p.sz * (0.25 + 0.75 * lifeRatio);
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+
+          /* PERF: NO shadowBlur. Additive blending creates natural glow.
+             For scroll-stretch: use simple scaled rect instead of
+             save/translate/rotate/restore per particle (saves ~6000
+             canvas state operations per frame during scroll). */
+          if (scrollProg > 0.1 && (p.vx * p.vx + p.vy * p.vy) > 0.04) {
+            /* PERF: approximation — stretch via fillRect aligned to velocity.
+               Avoids save/translate/rotate/restore per particle entirely. */
+            var stretchLen = sz * (1 + scrollProg * 6);
+            var angle = Math.atan2(p.vy, p.vx);
+            var cosA = Math.cos(angle), sinA = Math.sin(angle);
+            /* Draw a thin stretched rect from tail to head */
+            ctx.beginPath();
+            ctx.moveTo(p.x - cosA * stretchLen, p.y - sinA * stretchLen);
+            ctx.lineTo(p.x + cosA * sz * 0.5, p.y + sinA * sz * 0.5);
+            ctx.lineWidth = sz * 0.8;
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, sz, 0, TAU);
+            ctx.fill();
+          }
+        }
+
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+
+        ctx.restore(); // undo 2.5D transform
+
+        /* ── Combustion flash ── */
+        if (flash > 0.005) {
+          ctx.fillStyle = 'rgba(255,180,60,' + flash.toFixed(3) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        /* ── HUD updates (throttled to every 12 frames ≈ 5 updates/sec) ──
+           PERF: innerHTML is expensive. Doing it every 12 frames instead of 8
+           reduces DOM mutation pressure during high-FPS rendering. */
+        if (frame % 12 === 0) {
+          var sDeg = ((shaft * 180 / PI) % 360).toFixed(1);
+          var rDeg = ((shaft / 3 * 180 / PI) % 360).toFixed(1);
+          dataTL.innerHTML = 'SHAFT ∠ ' + sDeg + '°<br>ROTOR ∠ ' + rDeg + '°<br>ECCENTRICIDAD 1 : 6.5';
+          dataTR.innerHTML = 'PARTÍCULAS ' + activeP + '<br>CICLO ' + PHASE_NAME[chamberPhase(shaft, 0)] + '<br>△ REULEAUX · ◯ EPITROCOIDE';
+
+          if (scrollProg > 0.05) {
+            var displayRpm = (rpm + 0.5) | 0;
+            rpmEl.textContent = displayRpm.toLocaleString() + ' RPM';
+            rpmEl.style.color = rpm > 9000 ? '#ff2020' : rpm > 6000 ? '#FF5722' : '#ff8c00';
+          }
+        }
+
+        /* ── Floating text ── */
+        updateText(dt);
+      }
+
+      /* ═══════════════════════════════════════════════
+         § INIT
+         ═══════════════════════════════════════════════ */
+      ctx.fillStyle = '#050508';
+      ctx.fillRect(0, 0, W * 2, H * 2);
+
+      phaseEl.textContent = TEXTS[0];
+      setTimeout(function () { phaseEl.classList.add('visible'); }, 900);
+
+      /* IntersectionObserver for story panels — PERF: no scroll listener needed for these */
+      var panelObserver = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add('visible');
+            if (!mazdaArt.classList.contains('active')) {
+              mazdaRevealed = true;
+              revealMazda();
+            }
+          }
+        }
+      }, { threshold: 0.2, rootMargin: '0px 0px -10% 0px' });
+
+      var panels = document.querySelectorAll('.glass-panel');
+      for (var i = 0; i < panels.length; i++) panelObserver.observe(panels[i]);
+
+      /* Stat stagger animation via IntersectionObserver */
+      var statObserver = new IntersectionObserver(function (entries) {
+        for (var j = 0; j < entries.length; j++) {
+          if (entries[j].isIntersecting) {
+            var stats = entries[j].target.querySelectorAll('.stat');
+            for (var s = 0; s < stats.length; s++) {
+              (function (el, delay) {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(15px)';
+                el.style.transition = 'transform 0.6s cubic-bezier(0.16,1,0.3,1) ' + delay + 's, opacity 0.6s ease ' + delay + 's';
+                requestAnimationFrame(function () {
+                  el.style.opacity = '1';
+                  el.style.transform = 'translateY(0)';
+                });
+              })(stats[s], 0.3 + s * 0.12);
+            }
+            statObserver.unobserve(entries[j].target);
+          }
+        }
+      }, { threshold: 0.5 });
+
+      var statBars = document.querySelectorAll('.stat-bar');
+      for (var i = 0; i < statBars.length; i++) statObserver.observe(statBars[i]);
+
+      /* ── Launch the single unified render loop ── */
+      requestAnimationFrame(loop);
+
+    })();
+  </script>
+</body>
+
+</html>
